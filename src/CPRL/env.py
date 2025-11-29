@@ -11,7 +11,6 @@ def set_constants():
         "alpha": 0.1,
         "max_steps_per_episode": 200,
         "num_episodes": 3000,
-
         "eps_start": 1.0,
         "eps_end": 0.05,
         "eps_decay": 0.995,
@@ -43,6 +42,8 @@ class envWrapper:
         self.eps_start = constants['eps_start']
         self.eps_end = constants['eps_end']
         self.eps_decay = constants['eps_decay']
+        self.episode=constants["num_episodes"]
+        self.max_steps_epsiodes=constants["max_steps_per_episode"]
         
     def reset(self):
         obs,info=self.env.reset()
