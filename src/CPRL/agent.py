@@ -19,3 +19,4 @@ def make_qtable(action_space, state_space):
 def q_update(q_table, state, action, reward, next_state, alpha, gamma):
     best_next = np.max(q_table[next_state])
     q_table[state, action] += alpha * (reward + gamma * best_next - q_table[state, action])
+    return q_table
