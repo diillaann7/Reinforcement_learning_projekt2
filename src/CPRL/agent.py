@@ -15,7 +15,7 @@ def state_index(obs):
     x,y=obs[0],obs[1]
     return x+y*13
 
-#make the Q-Table
+
 def make_qtable(num_state, num_action):
     qtable = np.zeros((num_state, num_action))
     return qtable
