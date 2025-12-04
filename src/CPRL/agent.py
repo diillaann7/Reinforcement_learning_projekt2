@@ -11,9 +11,13 @@ def initialize_agent_policy(env: Env):
     
     return model
 
+def state_index(obs):
+    x,y=obs[0],obs[1]
+    return x+y*13
+
 #make the Q-Table
-def make_qtable(action_space, state_space):
-    qtable = np.zeros((state_space, action_space))
+def make_qtable(num_state, num_action):
+    qtable = np.zeros((num_state, num_action))
     return qtable
 
 def q_update(q_table, state, action, reward, next_state, alpha, gamma):
