@@ -14,7 +14,6 @@ def set_constants():
         "eps_start": 1.0,
         "eps_end": 0.05,
         "eps_decay": 0.995,
-
         "seeds": list(range(10))
     }
     return constants
@@ -78,9 +77,9 @@ class envWrapper:
         #has to be done
         return
     
-env1=envWrapper(render=True)
-obs,info=env1.env.reset()
-print(obs)
+#env1=envWrapper(render=True)
+#obs,info=env1.env.reset()
+#print(obs)
 #done=False
 #while not done:  
 #    action=env1.env.action_space.sample()
