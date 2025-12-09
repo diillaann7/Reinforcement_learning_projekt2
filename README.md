@@ -32,3 +32,4 @@ If you require more compute than your personal hardware, have a look at [Jupyter
 
 Please add the information of all group members + your group number here!
 - FirstName LastName firstname.lastname@rub.de
+- Emre Oant Emre.Onat@ruhr-uni-bochum.de
