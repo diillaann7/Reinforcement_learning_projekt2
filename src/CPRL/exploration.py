@@ -34,9 +34,13 @@ def ucb_exploration(env_obj, q_table: np.ndarray, state: int,
         for a in range(n_actions):
             n_s = visit_counts_state[state]
             n_sa = visit_counts_state_action[state, a]
+            
+            if n_sa == 0:
+                return a  # sofortige Auswahl unbesuchter Aktionen
 
             exploration_bonus = c * np.sqrt(np.log(n_s + 1) / (n_sa + 1))
             ucb_values[a] = q_table[state, a] + exploration_bonus
+        
 
         return np.argmax(ucb_values)
 
