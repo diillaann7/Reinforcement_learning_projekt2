@@ -42,6 +42,7 @@ def train_agent(
     elif exploration_method == "count_based":
         state_visit_counts = np.zeros(num_state)
         beta = constants.get('beta', 0.1)
+        epsilon= constants['eps_start']
     
     elif exploration_method == "noisy_q":
         sigma = constants.get('sigma_start', 0.5)
@@ -64,7 +65,7 @@ def train_agent(
                 action, entropy, = exploration.softmax_exploration(
                     env_obj, q_table, state, temperature
                 )
-                entropy_history.append(episode, entropy) # episode für spätere plots
+                entropy_history.append((episode, entropy)) # episode für spätere plots
 
             elif exploration_method == "ucb":
                 action = exploration.ucb_exploration(
@@ -73,7 +74,7 @@ def train_agent(
             
             elif exploration_method == "count_based":
                 action = exploration.epsilon_greedy(
-                    env_obj, q_table, state, constants['eps_start']
+                    env_obj, q_table, state, epsilon
                 )
             
             elif exploration_method == "noisy_q":
@@ -151,6 +152,10 @@ def train_agent(
                 sigma,
                 constants.get('sigma_min', 0.01),
                 constants.get('sigma_decay', 0.995)
+            )
+        elif exploration_method == "count_based":
+            epsilon = exploration.decay_parameter(
+                epsilon, constants['eps_end'], constants['eps_decay']
             )
 
         # printing
