@@ -7,21 +7,20 @@ import cv2
 
 # Setze die Konstanten für Training
 def set_constants():
-    # Training hyperparamters
-    constants = {
+    return {
         "gamma": 0.99,
-        "alpha": 0.1,
-        "max_steps_per_episode": 200,
-        "num_episodes": 5,
+        "alpha": 0.05,
+        "max_steps_per_episode": 300,
+        "num_episodes": 1500,
         "eps_start": 1.0,
         "eps_end": 0.05,
         "eps_decay": 0.995,
-        "seeds": list(range(10)),
-        "temp_start": 2.0,
-        "temp_end": 0.1,
-        "temp_decay": 0.995
+        "temp_start": 5.0,
+        "temp_end": 0.5,
+        "temp_decay": 0.995,
+        "beta": 0.5,
+        "seeds": list(range(10))
     }
-    return constants
 
 
 class envWrapper:
@@ -58,23 +57,24 @@ class envWrapper:
 
     def step(self, action):
         obs, reward, terminated, truncated, info = self.env.step(action)
-
+        pos=(int(obs[0]), int(obs[1]))
         # Eigene Reward-Logik
         if np.any(reward == 1):
             info = "item eingesammelt"
             reward = 30
             self.items_collected += 1
-        elif (obs[0], obs[1]) in self.traps:
+        elif pos in self.traps:
             info = "in Falle getappt"
             reward = -30
         else:
             info = "normal step"
-            reward = -0.1 # statt 0, für Motivation
+            reward = -1 # statt 0, für Motivation
 
         # Done-Bedingung: alle Items gesammelt und Agent beim Ziel
-        terminated = (self.items_collected == self.item_count) and (
-            obs[0] == self.goal_position[0] and obs[1] == self.goal_position[1]
-        )
+        if self.items_collected == self.item_count and pos == self.goal_position:
+           reward += 100      
+           terminated = True
+           info = "goal reached"
 
         return obs, reward, terminated, truncated , info  # von 4 auf 5 Werte geändert, 
         # terminated und truncated trennen
