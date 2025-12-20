@@ -15,7 +15,7 @@ def train_agent(
 ) -> Tuple[np.ndarray, List[float], Dict]:
     
     np.random.seed(seed)
-    num_state=13*13
+    num_state=13*13*(env_obj.item_count + 1)  
     num_action=env_obj.env.action_space.n
     
     q_table = make_qtable(num_state=num_state, num_action=num_action)
@@ -51,8 +51,8 @@ def train_agent(
 
     # Training loop
     for episode in range(constants['num_episodes']):
-        state, info = env_obj.reset()
-        state = state_index(state)
+        state, _ = env_obj.reset()
+        state = state_index(state, env_obj.items_collected)
 
         total_reward = 0
         steps = 0
@@ -87,7 +87,7 @@ def train_agent(
             # Environment step
             next_state, reward, terminated, truncated, info = env_obj.step(action)
             done = terminated or truncated
-            next_state_idx = state_index(next_state)
+            next_state_idx = state_index(next_state, env_obj.items_collected)
 
             # track negative rewards
             if reward < 0:
