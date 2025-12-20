@@ -11,16 +11,19 @@ def initialize_agent_policy(env: Env):
     
     return model
 
-def state_index(obs, grid_width: int = 13) -> int:
+def state_index(obs, items_collected=0, grid_width: int = 13) -> int:
+    """
+    Berechnet den Index in der Q-Table:
+    state = x + y*grid_width + items_collected * (grid_width*grid_width)
+    """
     if isinstance(obs, np.ndarray): 
         x, y = int(obs[0]), int(obs[1])
     else:
         x, y = obs
+        
+    items_collected = min(items_collected, 12)  # Maximal 12 Items
+    return x + y * grid_width + items_collected * (grid_width * grid_width)
 
-    assert 0 <= x < grid_width, f"x={x} out of bounds [0, {grid_width}]"
-    assert 0 <= y < grid_width, f"x={y} out of bounds [0, {grid_width}]"
-
-    return x + y * grid_width
 
 
 def make_qtable(num_state: int, num_action: int) -> np.ndarray:
