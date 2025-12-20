@@ -4,7 +4,6 @@ from agent import state_index
 # visualize trained agent
 def visualize(q_table_path):
     q_table = np.load(q_table_path)
-    
     env = envWrapper(render=True)
     obs, info = env.reset()
     state = state_index(obs)
