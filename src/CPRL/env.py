@@ -27,7 +27,7 @@ class envWrapper:
     def __init__(self, render=False):
         self.render_mode = render
         if render:
-            self.env = mo_gym.make("four-room-v0", render_mode="rgb_array")
+            self.env = mo_gym.make("four-room-v0", render_mode="human")
         else:
             self.env = mo_gym.make("four-room-v0", render_mode="rgb_array")
 
@@ -71,10 +71,13 @@ class envWrapper:
             reward = -1 # statt 0, für Motivation
 
         # Done-Bedingung: alle Items gesammelt und Agent beim Ziel
-        if self.items_collected == self.item_count and pos == self.goal_position:
-           reward += 100      
-           terminated = True
-           info = "goal reached"
+        if self.items_collected == self.item_count and pos != self.goal_position:
+            reward = 5  # kleine Motivation Richtung Ziel
+        elif pos == self.goal_position and self.items_collected == self.item_count:
+            reward += 100
+            terminated = True
+
+
 
         return obs, reward, terminated, truncated , info  # von 4 auf 5 Werte geändert, 
         # terminated und truncated trennen
