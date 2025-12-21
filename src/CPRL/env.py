@@ -72,10 +72,12 @@ class envWrapper:
 
         # Done-Bedingung: alle Items gesammelt und Agent beim Ziel
         if self.items_collected == self.item_count and pos != self.goal_position:
-            reward = 5  # kleine Motivation Richtung Ziel
+            reward = -1  # kleine Motivation Richtung Ziel
         elif pos == self.goal_position and self.items_collected == self.item_count:
             reward += 100
             terminated = True
+        elif pos==self.goal_position and self.items_collected < self.item_count:
+            reward = -50 
 
 
 
