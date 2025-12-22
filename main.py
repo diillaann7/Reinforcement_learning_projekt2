@@ -6,14 +6,14 @@ from src.CPRL.env import envWrapper, set_constants
 from src.CPRL.agent import make_qtable, q_update, state_index
 from src.CPRL import (
     exploration,
-)  # oder passe an, falls exploration.py im selben Ordner liegt
+)  
 
 
 def train_agent(
     env_obj: envWrapper, exploration_method: str, constants: Dict, seed: int = 0
 ) -> Tuple[np.ndarray, List[float], Dict]:
     np.random.seed(seed)
-    num_state = 13 * 13 * (2**env_obj.item_count)  # jetzt mit Item-Bit-Vektor
+    num_state = 13 * 13 * (2**env_obj.item_count) 
     num_action = env_obj.env.action_space.n
     q_table = make_qtable(num_state=num_state, num_action=num_action)
 
@@ -22,11 +22,11 @@ def train_agent(
     negative_rewards_count = 0
     state_coverage = set()
     position_coverage=set()
-    entropy_history = []  # für Softmax
+    entropy_history = []  
     items_per_episode = []
     traps_per_episode = []
 
-    # Exploration initialisieren
+   
     if exploration_method == "epsilon_greedy":
         epsilon = constants["eps_start"]
     elif exploration_method == "softmax":
