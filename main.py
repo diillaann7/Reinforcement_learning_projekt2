@@ -4,65 +4,70 @@ from typing import Dict, List, Tuple
 
 from src.CPRL.env import envWrapper, set_constants
 from src.CPRL.agent import make_qtable, q_update, state_index
-from src.CPRL import (
-    exploration,
-)  
+from src.CPRL import exploration
 
 
 def train_agent(
     env_obj: envWrapper, exploration_method: str, constants: Dict, seed: int = 0
 ) -> Tuple[np.ndarray, List[float], Dict]:
+
     np.random.seed(seed)
-    num_state = 13 * 13 * (2**env_obj.item_count) 
+
+    num_state = 13 * 13 * (2 ** env_obj.item_count)
     num_action = env_obj.env.action_space.n
     q_table = make_qtable(num_state=num_state, num_action=num_action)
 
     rewards = []
     episode_lengths = []
     negative_rewards_count = 0
+
     state_coverage = set()
-    position_coverage=set()
-    entropy_history = []  
+    position_coverage = set()
+
+    entropy_history = []
     items_per_episode = []
     traps_per_episode = []
 
-   
-    if exploration_method == "epsilon_greedy":
+    # --- Exploration initialisieren ---
+    if exploration_method in ["epsilon_greedy", "epsilon_greedy_count"]:
         epsilon = constants["eps_start"]
-    elif exploration_method == "softmax":
+
+    elif exploration_method in ["softmax", "softmax_count"]:
         temperature = constants["temp_start"]
-    elif exploration_method == "ucb":
+
+    elif exploration_method in ["ucb", "ucb_count"]:
         visit_counts_state = np.zeros(num_state)
         visit_counts_state_action = np.zeros((num_state, num_action))
         c = constants.get("ucb_c", 2.0)
-    elif exploration_method == "count_based":
-        state_visit_counts = np.zeros(num_state)
-        beta = constants.get("beta", 0.1)
-        epsilon = constants["eps_start"]
-    elif exploration_method == "noisy_q":
+
+    elif exploration_method in ["noisy_q", "noisy_q_count"]:
         sigma = constants.get("sigma_start", 0.5)
 
-    # Training
+    if exploration_method.endswith("_count"):
+        state_visit_counts = np.zeros(num_state)
+
+    # --- Training ---
     for episode in range(constants["num_episodes"]):
         obs, _ = env_obj.reset()
         state = state_index(obs, env_obj.items_collected)
 
         total_reward = 0
         steps = 0
-
-        items_collected_count = 0
         traps_hit_count = 0
 
         for step in range(constants["max_steps_per_episode"]):
-            # Aktion auswählen
-            if exploration_method == "epsilon_greedy":
+
+            # --- Action Selection ---
+            if exploration_method in ["epsilon_greedy", "epsilon_greedy_count"]:
                 action = exploration.epsilon_greedy(env_obj, q_table, state, epsilon)
-            elif exploration_method == "softmax":
+
+            elif exploration_method in ["softmax", "softmax_count"]:
                 action, entropy = exploration.softmax_exploration(
                     env_obj, q_table, state, temperature
                 )
                 entropy_history.append((episode, entropy))
-            elif exploration_method == "ucb":
+
+            elif exploration_method in ["ucb", "ucb_count"]:
                 action = exploration.ucb_exploration(
                     env_obj,
                     q_table,
@@ -72,46 +77,45 @@ def train_agent(
                     c,
                 )
             elif exploration_method == "count_based":
-                action = exploration.epsilon_greedy(env_obj, q_table, state, epsilon)
-            elif exploration_method == "noisy_q":
+                action = exploration.epsilon_greedy(env_obj, q_table, state, constants["eps_start"])
+
+
+            elif exploration_method in ["noisy_q", "noisy_q_count"]:
                 action = exploration.noisy_q_exploration(env_obj, q_table, state, sigma)
 
-            # Environment Schritt
+            # --- Environment Step ---
             next_obs, reward, terminated, truncated, info = env_obj.step(action)
             done = terminated or truncated
-            next_state_idx = state_index(next_obs, env_obj.items_collected)
-            
+            next_state = state_index(next_obs, env_obj.items_collected)
+
             if reward < 0:
                 negative_rewards_count += 1
                 if "Falle" in str(info):
                     traps_hit_count += 1
-            
-            for i, collected in enumerate(env_obj.items_collected):
-                if collected == 1:
-                    items_collected_count += 1
-            items_collected_count = min(items_collected_count, env_obj.item_count)
 
+            # --- Coverage ---
             state_coverage.add(state)
-            effective_reward = reward
-            pos=(int(next_obs[0]),int(next_obs[1]))
+            pos = (int(next_obs[0]), int(next_obs[1]))
             position_coverage.add(pos)
 
-            if exploration_method == "count_based":
+            # --- Reward Shaping (Count-based) ---
+            effective_reward = reward
+            if exploration_method.endswith("_count"):
                 effective_reward = exploration.count_based_exploration(
                     state,
-                    next_state_idx,
+                    next_state,
                     reward,
                     state_visit_counts,
                     constants.get("beta", 0.5),
                 )
 
-            # Q-Update
+            # --- Q-Update ---
             q_update(
                 q_table,
                 state,
                 action,
                 effective_reward,
-                next_state_idx,
+                next_state,
                 constants["alpha"],
                 constants["gamma"],
             )
@@ -122,50 +126,44 @@ def train_agent(
                     visit_counts_state_action,
                     state,
                     action,
-                    next_state_idx,
+                    next_state,
                 )
-            if exploration_method in [
-                "count_based",
-                "ucb_count",
-                "softmax_count",
-                "noisy_q_count",
-            ]:
-                state_visit_counts[next_state_idx] += 1
 
-            state = next_state_idx
+            if exploration_method.endswith("_count"):
+                state_visit_counts[next_state] += 1
+
+            state = next_state
             total_reward += reward
             steps += 1
 
             if done:
                 break
 
-        # Episode Metrics
+        # --- Episode Metrics ---
         rewards.append(total_reward)
         episode_lengths.append(steps)
-        items_per_episode.append(items_collected_count)
+        items_per_episode.append(sum(env_obj.items_collected))
         traps_per_episode.append(traps_hit_count)
 
-        # Parameter decay
-        if exploration_method == "epsilon_greedy":
+        # --- Parameter Decay ---
+        if exploration_method in ["epsilon_greedy", "epsilon_greedy_count"]:
             epsilon = exploration.decay_parameter(
                 epsilon, constants["eps_end"], constants["eps_decay"]
             )
+
         elif exploration_method in ["softmax", "softmax_count"]:
             temperature = exploration.decay_parameter(
                 temperature, constants["temp_end"], constants["temp_decay"]
             )
+
         elif exploration_method in ["noisy_q", "noisy_q_count"]:
             sigma = exploration.decay_parameter(
                 sigma,
                 constants.get("sigma_min", 0.01),
                 constants.get("sigma_decay", 0.995),
             )
-        elif exploration_method == "count_based":
-            epsilon = exploration.decay_parameter(
-                epsilon, constants["eps_end"], constants["eps_decay"]
-            )
 
-        # Logging
+        # --- Logging ---
         if (episode + 1) % 100 == 0:
             avg_reward = np.mean(rewards[-100:])
             print(
@@ -200,25 +198,26 @@ def main():
         default="epsilon_greedy",
         choices=[
             "epsilon_greedy",
+            "epsilon_greedy_count",
             "softmax",
-            "ucb",
-            "count_based",
-            "noisy_q",
-            "ucb_count",
             "softmax_count",
+            "ucb",
+            "ucb_count",
+            "noisy_q",
             "noisy_q_count",
+            "count_based"
+            
         ],
-        help="Exploration method to use",
+        help="Exploration method",
     )
-    parser.add_argument("--seed", type=int, default=0, help="Random seed")
-    parser.add_argument("--render", action="store_true", help="Render environment")
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--render", action="store_true")
 
     args = parser.parse_args()
     constants = set_constants()
     env_obj = envWrapper(render=args.render)
 
-    print(f"Training with {args.method} exploration...")
-    print(f"Hyperparameters: {constants}\n")
+    print(f"Training with {args.method} exploration...\n")
 
     q_table, rewards, metrics = train_agent(
         env_obj, args.method, constants, seed=args.seed
@@ -228,7 +227,7 @@ def main():
     print("TRAINING COMPLETED")
     print("=" * 50)
     print(f"Method: {args.method}")
-    print(f"Final Average Reward (last 100): {np.mean(rewards[-100:]):.2f}")
+    print(f"Final Avg Reward (last 100): {np.mean(rewards[-100:]):.2f}")
     print(f"Best Episode Reward: {max(rewards):.2f}")
     print(
         f"Q-Table Coverage: {metrics['state_coverage']}/{13*13*(2**env_obj.item_count)} "
@@ -241,7 +240,6 @@ def main():
     print(f"Negative Rewards: {metrics['negative_rewards_count']}")
     print(f"Avg Items Collected (first 50): {np.mean(metrics['items_per_episode'][:50]):.1f}")
     print(f"Avg Trap Hits (first 50): {np.mean(metrics['traps_per_episode'][:50]):.1f}")
-
 
     save_path = f"logs/qtable_{args.method}_seed{args.seed}.npy"
     np.save(save_path, q_table)
