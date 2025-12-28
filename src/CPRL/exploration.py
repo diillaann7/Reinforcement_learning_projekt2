@@ -28,19 +28,24 @@ def ucb_exploration(env_obj, q_table: np.ndarray, state: int,
                     visit_counts_state: np.ndarray, visit_counts_state_action: np.ndarray, 
                     c: float = 2.0, **kwargs) -> int:
         n_actions = q_table.shape[1]
+        unvisited_actions = []
 
         # compute ucb values
         ucb_values = np.zeros(n_actions)
         for a in range(n_actions):
-            n_s = visit_counts_state[state]
-            n_sa = visit_counts_state_action[state, a]
-            
-            if n_sa == 0:
-                return a  # sofortige Auswahl unbesuchter Aktionen
+            if visit_counts_state_action[state, a] == 0:
+                unvisited_actions.append(a)
 
-            exploration_bonus = c * np.sqrt(np.log(n_s + 1) / (n_sa + 1))
-            ucb_values[a] = q_table[state, a] + exploration_bonus
+        # pick random unvisited action...    
+        if unvisited_actions: 
+            return np.random.choice(unvisited_actions)
         
+        # ...otherwise compute ucb values
+        ucb_values = np.zeros(n_actions)
+        for a in range(n_actions):
+            n_sa = visit_counts_state_action[state, a]
+            exploration_bonus = c * np.sqrt(np.log(n_sa + 1) / (n_sa + 1e-10))
+            ucb_values[a] = q_table[state, a] + exploration_bonus 
 
         return np.argmax(ucb_values)
 

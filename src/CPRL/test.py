@@ -1,5 +1,6 @@
 import numpy as np
 import cv2
+import argparse
 from env import envWrapper
 from agent import state_index
 
@@ -25,6 +26,11 @@ def test_agent(
         steps = 0
         done = False
 
+        if render and num_episodes > 1:
+            print(f"\n{'='*50}")
+            print(f"Episode {episode + 1}/{num_episodes}")
+            print(f"{'='*50}")
+
         while not done:
             # Q-Table Aktion auswählen
             action = np.argmax(q_table[state])
@@ -42,18 +48,27 @@ def test_agent(
             # Rendering
             if render:
                 env.render_with_trap()
-                cv2.waitKey(50)  
+                cv2.waitKey(50)
+                
+                # Print wichtige Events
+                if abs(reward) > 1:
+                    print(f"Step {steps:3d}: {info:20s} | "
+                          f"Reward: {reward:6.1f} | "
+                          f"Items: {sum(env.items_collected)}/{env.item_count}")
 
         rewards.append(total_reward)
         episode_lengths.append(steps)
-        if total_reward > 0:
+        
+        success = (sum(env.items_collected) == env.item_count)
+        if success:
             success_count += 1
+            
+        if render:
+            print(f"\nEpisode Result: Reward={total_reward:.1f}, Steps={steps}, Success={'Success' if success else 'Failure'}")
 
     # Warten bis eine Taste gedrückt wird, bevor das Fenster geschlossen wird
     if render:
-        print(
-            "\nSimulation abgeschlossen. Drücke eine Taste, um das Fenster zu schließen..."
-        )
+        print("\nSimulation abgeschlossen. Drücke eine Taste, um das Fenster zu schließen...")
         cv2.waitKey(0)
 
     env.close()
@@ -71,6 +86,36 @@ def test_agent(
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description='Test/Visualize trained Q-Learning agent')
+    parser.add_argument(
+        '--qtable',
+        type=str,
+        default='logs/qtable_epsilon_greedy_seed0.npy',
+        help='Path to Q-table file'
+    )
+    parser.add_argument(
+        '--episodes',
+        type=int,
+        default=1,
+        help='Number of episodes to run (default: 1 for quick visualization)'
+    )
+    parser.add_argument(
+        '--render',
+        action='store_true',
+        help='Enable visualization (default: False for fast evaluation)'
+    )
+    parser.add_argument(
+        '--seed',
+        type=int,
+        default=0,
+        help='Random seed'
+    )
+    
+    args = parser.parse_args()
+    
     test_agent(
-        q_table_path="logs/qtable_softmax_seed0.npy", num_episodes=100, render=True
+        q_table_path=args.qtable,   # Welcher Q-Table
+        num_episodes=args.episodes, # Anzahl an Episoden
+        render=args.render,         # Visualisierung an/aus
+        seed=args.seed              # Welcher Seed
     )
