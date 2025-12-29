@@ -35,14 +35,22 @@ def train_agent(
     elif exploration_method in ["softmax", "softmax_count"]:
         temperature = constants["temp_start"]
 
-    elif exploration_method in ["ucb", "ucb_count"]:
+    elif exploration_method in ["ucb", "ucb_softmax"]:
         visit_counts_state = np.zeros(num_state)
         visit_counts_state_action = np.zeros((num_state, num_action))
         c = constants.get("ucb_c", 2.0)
+        temperature = 1.0
 
-    elif exploration_method in ["noisy_q", "noisy_q_count"]:
+    elif exploration_method in ["noisy_q"]:
         sigma = constants.get("sigma_start", 0.5)
+    
+    elif exploration_method == "epsilon_ucb_decay":
+        visit_counts_state = np.zeros(num_state)
+        visit_counts_state_action = np.zeros((num_state, num_action))
+        epsilon = constants["eps_start"]
+        c = constants.get("ucb_c", 2.0)
 
+    # count-based für alle _count methoden
     if exploration_method.endswith("_count"):
         state_visit_counts = np.zeros(num_state)
 
@@ -67,7 +75,7 @@ def train_agent(
                 )
                 entropy_history.append((episode, entropy))
 
-            elif exploration_method in ["ucb", "ucb_count"]:
+            elif exploration_method == "ucb":
                 action = exploration.ucb_exploration(
                     env_obj,
                     q_table,
@@ -79,8 +87,22 @@ def train_agent(
             elif exploration_method == "count_based":
                 action = exploration.epsilon_greedy(env_obj, q_table, state, constants["eps_start"])
 
+            elif exploration_method == "ucb_softmax":
+                action = exploration.ucb_softmax_exploration(
+                    env_obj, q_table, state,
+                    visit_counts_state, visit_counts_state_action,
+                    c=c, temperature=temperature
+                )
+ 
+            elif exploration_method == "epsilon_ucb_decay":
+                action = exploration.epsilon_ucb_decay(
+                    env_obj, q_table, state,
+                    visit_counts_state, visit_counts_state_action,
+                    episode = episode, num_episodes = constants["num_episodes"],
+                    epsilon = epsilon, c = c
+                )
 
-            elif exploration_method in ["noisy_q", "noisy_q_count"]:
+            elif exploration_method in ["noisy_q"]:
                 action = exploration.noisy_q_exploration(env_obj, q_table, state, sigma)
 
             # --- Environment Step ---
@@ -120,7 +142,7 @@ def train_agent(
                 constants["gamma"],
             )
 
-            if exploration_method in ["ucb", "ucb_count"]:
+            if exploration_method in ["ucb", "ucb_softmax", "epsilon_ucb_decay"]:
                 exploration.update_visit_counts(
                     visit_counts_state,
                     visit_counts_state_action,
@@ -146,12 +168,12 @@ def train_agent(
         traps_per_episode.append(traps_hit_count)
 
         # --- Parameter Decay ---
-        if exploration_method in ["epsilon_greedy", "epsilon_greedy_count"]:
+        if exploration_method in ["epsilon_greedy", "epsilon_greedy_count", "epsilon_ucb_decay"]:
             epsilon = exploration.decay_parameter(
                 epsilon, constants["eps_end"], constants["eps_decay"]
             )
 
-        elif exploration_method in ["softmax", "softmax_count"]:
+        elif exploration_method in ["softmax", "softmax_count", "ucb_softmax"]:
             temperature = exploration.decay_parameter(
                 temperature, constants["temp_end"], constants["temp_decay"]
             )
@@ -197,15 +219,16 @@ def main():
         type=str,
         default="epsilon_greedy",
         choices=[
+            # Basis
             "epsilon_greedy",
-            "epsilon_greedy_count",
             "softmax",
-            "softmax_count",
             "ucb",
-            "ucb_count",
             "noisy_q",
-            "noisy_q_count",
-            "count_based"
+            # Kombinationen
+            "epsilon_greedy_count",
+            "softmax_count",
+            "ucb_softmax",
+            "epsilon_ucb_decay"
             
         ],
         help="Exploration method",
@@ -244,6 +267,11 @@ def main():
     save_path = f"logs/qtable_{args.method}_seed{args.seed}.npy"
     np.save(save_path, q_table)
     print(f"\nQ-table saved to {save_path}")
+
+    # Metriken speichern
+    metrics_path = f"logs/metrics_{args.method}_seed{args.seed}.npy"
+    np.save(metrics_path, metrics, allow_pickle=True)
+    print(f"Metrics saved to {metrics_path}")
 
     env_obj.close()
 

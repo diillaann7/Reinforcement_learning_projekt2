@@ -14,7 +14,7 @@ def set_constants():
         "eps_start": 1.0,
         "eps_end": 0.05,
         "eps_decay": 0.995,
-        "temp_start": 5.0,
+        "temp_start": 1.0,
         "temp_end": 0.5,
         "temp_decay": 0.995,
         "beta": 0.5,
