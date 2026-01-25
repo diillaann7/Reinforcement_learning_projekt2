@@ -28,7 +28,7 @@ def load_runs(log_dir):
         rewards = np.asarray(data.get("rewards", []), dtype=float)
         if rewards.size == 0:
             continue
-        runs.setdefault(method, []).append({"seed": int(seed), "rewards": rewards})
+        runs.setdefault(method, []).append({"seed": int(seed), "rewards": rewards, "data": data})
 
     for m in runs:
         runs[m].sort(key=lambda r: r["seed"])
@@ -118,6 +118,30 @@ def plot_convergence(runs, out_dir, w, thr):
     plt.savefig(os.path.join(out_dir, "plot3_convergence.png"), dpi=200)
     plt.close()
 
+def plot_coverage(runs, out_dir):
+    methods = sorted(runs)
+    means, stds = [], []
+    
+    for method in methods:
+        vals = []
+        for r in runs[method]:
+            coverage_pct = r["data"].get("final_coverage_percentage", np.nan)
+            vals.append(float(coverage_pct))
+        arr = np.asarray(vals, dtype=float)
+        means.append(np.nanmean(arr))
+        stds.append(np.nanstd(arr))
+    
+    plt.figure(figsize=(12, 5))
+    x = np.arange(len(methods))
+    plt.bar(x, means, yerr=stds, capsize=3, color='green', alpha=0.7)
+    plt.xticks(x, methods, rotation=30, ha="right")
+    plt.ylabel("State Coverage (%)")
+    plt.title("Final State Coverage per Method")
+    plt.axhline(y=50, color='red', linestyle='--', alpha=0.3, label='50% baseline')
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(os.path.join(out_dir, "plot4_state_coverage.png"), dpi=200)
+    plt.close()
 
 def main():
     p = argparse.ArgumentParser()
@@ -143,6 +167,7 @@ def main():
     plot_learning(runs, out_dir, args.window, args.episodes)
     plot_bars(runs, out_dir, args.window, points)
     plot_convergence(runs, out_dir, args.window, args.threshold)
+    plot_coverage(runs, out_dir)
 
     print(f"Saved plots to: {out_dir}")
 

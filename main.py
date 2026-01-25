@@ -49,6 +49,11 @@ def train_agent(
         visit_counts_state_action = np.zeros((num_state, num_action))
         epsilon = constants["eps_start"]
         c = constants.get("ucb_c", 2.0)
+    
+    elif exploration_method == "count_based":
+        visit_counts_state = np.zeros(num_state)
+        visit_counts_state_action = np.zeros((num_state, num_action))
+        beta = constants.get("beta", 0.5)
 
     # count-based für alle _count methoden
     if exploration_method.endswith("_count"):
@@ -84,8 +89,6 @@ def train_agent(
                     visit_counts_state_action,
                     c,
                 )
-            elif exploration_method == "count_based":
-                action = exploration.epsilon_greedy(env_obj, q_table, state, constants["eps_start"])
 
             elif exploration_method == "ucb_softmax":
                 action = exploration.ucb_softmax_exploration(
@@ -104,6 +107,11 @@ def train_agent(
 
             elif exploration_method in ["noisy_q"]:
                 action = exploration.noisy_q_exploration(env_obj, q_table, state, sigma)
+            
+            elif exploration_method == "count_based":
+                action = exploration.count_based_action_selection(
+                    env_obj, q_table, state, visit_counts_state_action, beta
+                )
 
             # --- Environment Step ---
             next_obs, reward, terminated, truncated, info = env_obj.step(action)
@@ -123,7 +131,7 @@ def train_agent(
             # --- Reward Shaping (Count-based) ---
             effective_reward = reward
             if exploration_method.endswith("_count"):
-                effective_reward = exploration.count_based_exploration(
+                effective_reward = exploration.count_based_reward_shaping(
                     state,
                     next_state,
                     reward,
@@ -142,7 +150,9 @@ def train_agent(
                 constants["gamma"],
             )
 
-            if exploration_method in ["ucb", "ucb_softmax", "epsilon_ucb_decay"]:
+
+            # Visit counts update
+            if exploration_method in ["ucb", "ucb_softmax", "epsilon_ucb_decay", "count_based"]:
                 exploration.update_visit_counts(
                     visit_counts_state,
                     visit_counts_state_action,
@@ -223,6 +233,7 @@ def main():
             "epsilon_greedy",
             "softmax",
             "ucb",
+            "count_based",
             "noisy_q",
             # Kombinationen
             "epsilon_greedy_count",

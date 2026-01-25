@@ -50,10 +50,22 @@ def ucb_exploration(env_obj, q_table: np.ndarray, state: int,
 
         return np.argmax(ucb_values)
 
-def count_based_exploration(state: int, next_state: int, reward: float,
-                            state_visit_counts: np.ndarray, beta: float = 0.1, **kwargs):
-    novelty_bonus = beta / np.sqrt(state_visit_counts[next_state] + 1)
+def count_based_action_selection(env_obj, q_table: np.ndarray, state: int,
+                                 visit_counts_state_action: np.ndarray,
+                                 beta: float = 0.5, **kwargs) -> int:
+    n_actions = q_table.shape[1]
+    action_values = np.zeros(n_actions)
+    
+    for a in range(n_actions):
+        n_sa = visit_counts_state_action[state, a]
+        novelty_bonus = beta / np.sqrt(n_sa + 1)
+        action_values[a] = q_table[state, a] + novelty_bonus
+    
+    return np.argmax(action_values)
 
+def count_based_reward_shaping(state: int, next_state: int, reward: float,
+                                state_visit_counts: np.ndarray, beta: float = 0.5, **kwargs) -> float:
+    novelty_bonus = beta / np.sqrt(state_visit_counts[next_state] + 1)
     return reward + novelty_bonus
 
 def noisy_q_exploration(env_obj, q_table: np.ndarray, state: int, sigma: float, **kwargs) -> int:
