@@ -127,7 +127,6 @@ def epsilon_ucb_decay(env_obj, q_table: np.ndarray, state: int,
 
 def update_visit_counts(visit_counts_state, visit_counts_state_action, state, action, next_state):
     visit_counts_state[state] += 1
-    visit_counts_state[next_state] += 1
     visit_counts_state_action[state, action] += 1
 
 def decay_parameter(value, min_value, decay_factor):

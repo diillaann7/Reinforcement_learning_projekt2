@@ -5,9 +5,11 @@ from env import envWrapper
 from agent import state_index
 
 
-def test_agent(
+def test_agent( # Testet trainierten Q-Learning Agent
     q_table_path: str, num_episodes: int = 100, render: bool = False, seed: int = 0
 ):
+    
+
     np.random.seed(seed)
 
     # Wrapper initialisieren
@@ -32,27 +34,22 @@ def test_agent(
             print(f"{'='*50}")
 
         while not done:
-            # Q-Table Aktion auswählen
             action = np.argmax(q_table[state])
             next_obs, reward, terminated, truncated, info = env.step(action)
 
-            # Episode beenden, wenn terminated, truncated oder max steps erreicht
             done = terminated or truncated or (steps >= 500)
 
-            # State aktualisieren
             state = state_index(next_obs, env.items_collected)
 
             total_reward += reward
             steps += 1
 
-            # Rendering
+            # Rendering nur wenn aktiviert
             if render:
                 env.render_with_trap()
-                cv2.waitKey(50)
                 
-                # Print wichtige Events
                 if abs(reward) > 1:
-                    print(f"Step {steps:3d}: {info:20s} | "
+                    print(f"Step {steps:3d}: {str(info):20s} | "
                           f"Reward: {reward:6.1f} | "
                           f"Items: {sum(env.items_collected)}/{env.item_count}")
 
@@ -64,25 +61,34 @@ def test_agent(
             success_count += 1
             
         if render:
-            print(f"\nEpisode Result: Reward={total_reward:.1f}, Steps={steps}, Success={'Success' if success else 'Failure'}")
+            print(f"\nEpisode Result: Reward={total_reward:.1f}, Steps={steps}, "
+                  f"Success={'Success' if success else 'Failure'}")
 
-    # Warten bis eine Taste gedrückt wird, bevor das Fenster geschlossen wird
+    # Bugfix: Nur warten wenn render aktiviert ist
     if render:
-        print("\nSimulation abgeschlossen. Drücke eine Taste, um das Fenster zu schließen...")
+        print("\nSimulation abgeschlossen. Druecke eine Taste, um das Fenster zu schliessen...")
         cv2.waitKey(0)
 
     env.close()
 
+    # Ergebnisse ausgeben
     print("\n" + "=" * 50)
     print("EVALUATION RESULTS")
     print("=" * 50)
+    print(f"Q-Table: {q_table_path}")
     print(f"Episodes: {num_episodes}")
-    print(f"Average Reward: {np.mean(rewards):.2f}")
+    print(f"Average Reward: {np.mean(rewards):.2f} (+/- {np.std(rewards):.2f})")
     print(f"Success Rate: {success_count / num_episodes * 100:.1f}%")
     print(f"Average Episode Length: {np.mean(episode_lengths):.1f}")
     print(f"Min / Max Reward: {min(rewards):.1f} / {max(rewards):.1f}")
 
-    return rewards
+    return {
+        "rewards": rewards,
+        "success_rate": success_count / num_episodes,
+        "episode_lengths": episode_lengths,
+        "mean_reward": np.mean(rewards),
+        "std_reward": np.std(rewards)
+    }
 
 
 if __name__ == "__main__":
@@ -113,9 +119,9 @@ if __name__ == "__main__":
     
     args = parser.parse_args()
     
-    test_agent(
-        q_table_path=args.qtable,   # Welcher Q-Table
-        num_episodes=args.episodes, # Anzahl an Episoden
-        render=args.render,         # Visualisierung an/aus
-        seed=args.seed              # Welcher Seed
+    results = test_agent(
+        q_table_path=args.qtable,
+        num_episodes=args.episodes,
+        render=args.render,
+        seed=args.seed
     )
