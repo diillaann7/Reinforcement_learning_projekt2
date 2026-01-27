@@ -31,6 +31,24 @@ If you require more compute than your personal hardware, have a look at [Jupyter
 ## Group information
 
 Please add the information of all group members + your group number here!
-- FirstName LastName firstname.lastname@rub.de
+- Kirill Salfetnik Kirill.Salfetnik@ruhr-uni-bochum.de
 - Emre Onat Emre.Onat@ruhr-uni-bochum.de
 - Dilan Othman Dilan.Othman@edu.ruhr-uni-bochum.de
+
+# Agent trainieren
+python main.py --method $method --seed $seed
+python main.py --method ucb_count --seed 10
+
+# Plots erstellen 
+## Option 1: Nur Seeds 0-9 und 1500 Episoden (Standard)
+python scripts/plot_results.py
+
+## Option 2: Nur Seeds 10-19 (Neu)
+python scripts/plot_results.py --seed_min 10 --seed_max 19 --episodes 800
+
+## Option 3: Seeds 0-9 + 10-19 (Neu)
+python scripts/plot_results.py --both
+
+
+python scripts/analyze_results.py
+

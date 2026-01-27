@@ -8,8 +8,6 @@ from agent import state_index
 def test_agent( # Testet trainierten Q-Learning Agent
     q_table_path: str, num_episodes: int = 100, render: bool = False, seed: int = 0
 ):
-    
-
     np.random.seed(seed)
 
     # Wrapper initialisieren

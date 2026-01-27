@@ -13,6 +13,10 @@ def train_agent(
 
     np.random.seed(seed)
 
+    # Korrekt Seeden
+    env_obj.env.action_space.seed(seed)
+    env_obj.env.reset(seed=seed)  
+
     num_state = 13 * 13 * (2 ** env_obj.item_count)
     num_action = env_obj.env.action_space.n
     q_table = make_qtable(num_state=num_state, num_action=num_action)
@@ -29,11 +33,10 @@ def train_agent(
     traps_per_episode = []
 
     # --- Exploration initialisieren ---
-    if exploration_method in ["epsilon_greedy", "epsilon_greedy_count"]:
+    if exploration_method == "epsilon_greedy":
         epsilon = constants["eps_start"]
 
-    # 1. Bugfix, fehlende temperature für ucb_softmax hinzugefügt
-    elif exploration_method in ["softmax", "softmax_count", "ucb_softmax"]:
+    elif exploration_method in ["softmax", "ucb_softmax"]:
         temperature = constants["temp_start"]
 
     elif exploration_method == "ucb":
@@ -41,7 +44,6 @@ def train_agent(
         visit_counts_state_action = np.zeros((num_state, num_action))
         c = constants.get("ucb_c", 2.0)
 
-    # 2. Bugfix,  noisy_q_count hinzugefügt
     elif exploration_method in ["noisy_q", "noisy_q_count"]:
         sigma = constants.get("sigma_start", 0.5)
     
@@ -55,6 +57,12 @@ def train_agent(
         visit_counts_state = np.zeros(num_state)
         visit_counts_state_action = np.zeros((num_state, num_action))
         beta = constants.get("beta", 0.5)
+
+    elif exploration_method == "ucb_count":
+        visit_counts_state = np.zeros(num_state)
+        visit_counts_state_action = np.zeros((num_state, num_action))
+        c = 2.0  # standard parameter, starke exploration
+        beta = 0.3  # reduziert von 0.5 für mehr exploitation
 
     # UCB-Softmax braucht auch visit counts (separater Block)
     if exploration_method == "ucb_softmax":
@@ -78,10 +86,10 @@ def train_agent(
         for step in range(constants["max_steps_per_episode"]):
 
             # --- Action Selection ---
-            if exploration_method in ["epsilon_greedy", "epsilon_greedy_count"]:
+            if exploration_method == "epsilon_greedy":
                 action = exploration.epsilon_greedy(env_obj, q_table, state, epsilon)
 
-            elif exploration_method in ["softmax", "softmax_count"]:
+            elif exploration_method == "softmax":
                 action, entropy = exploration.softmax_exploration(
                     env_obj, q_table, state, temperature
                 )
@@ -112,13 +120,18 @@ def train_agent(
                     epsilon=epsilon, c=c
                 )
 
-            # 4. Bugfix: noisy_q_count hinzugefügt
             elif exploration_method in ["noisy_q", "noisy_q_count"]:
                 action = exploration.noisy_q_exploration(env_obj, q_table, state, sigma)
             
             elif exploration_method == "count_based":
                 action = exploration.count_based_action_selection(
                     env_obj, q_table, state, visit_counts_state_action, beta
+                )
+
+            elif exploration_method == "ucb_count":
+                action = exploration.ucb_exploration(
+                    env_obj, q_table, state,
+                    visit_counts_state, visit_counts_state_action, c
                 )
 
             # --- Environment Step ---
@@ -139,12 +152,15 @@ def train_agent(
             # --- Reward Shaping (Count-based) ---
             effective_reward = reward
             if exploration_method.endswith("_count"):
+                # Für ucb_count: beta=0.3
+                # Für andere _count Methoden: default=0.5=beta
+                count_beta = beta if exploration_method == "ucb_count" else constants.get("beta", 0.5)
                 effective_reward = exploration.count_based_reward_shaping(
                     state,
                     next_state,
                     reward,
                     state_visit_counts,
-                    constants.get("beta", 0.5),
+                    count_beta,
                 )
 
             # --- Q-Update ---
@@ -159,7 +175,7 @@ def train_agent(
             )
 
             # Visit counts update
-            if exploration_method in ["ucb", "ucb_softmax", "epsilon_ucb_decay", "count_based"]:
+            if exploration_method in ["ucb", "ucb_softmax", "epsilon_ucb_decay", "count_based", "ucb_count"]:
                 exploration.update_visit_counts(
                     visit_counts_state,
                     visit_counts_state_action,
@@ -184,17 +200,16 @@ def train_agent(
         traps_per_episode.append(traps_hit_count)
 
         # --- Parameter Decay ---
-        if exploration_method in ["epsilon_greedy", "epsilon_greedy_count", "epsilon_ucb_decay"]:
+        if exploration_method in ["epsilon_greedy", "epsilon_ucb_decay"]:
             epsilon = exploration.decay_parameter(
                 epsilon, constants["eps_end"], constants["eps_decay"]
             )
 
-        elif exploration_method in ["softmax", "softmax_count", "ucb_softmax"]:
+        elif exploration_method in ["softmax", "ucb_softmax"]:
             temperature = exploration.decay_parameter(
                 temperature, constants["temp_end"], constants["temp_decay"]
             )
 
-        # 5. Bugfix: noisy_q_count hinzugefügt
         elif exploration_method in ["noisy_q", "noisy_q_count"]:
             sigma = exploration.decay_parameter(
                 sigma,
@@ -223,7 +238,7 @@ def train_agent(
         "traps_per_episode": traps_per_episode,
     }
 
-    if exploration_method in ["softmax", "softmax_count"]:
+    if exploration_method == "softmax":
         metrics["entropy_history"] = entropy_history
 
     return q_table, rewards, metrics
@@ -243,11 +258,9 @@ def main():
             "count_based",
             "noisy_q",
             # Kombinationen
-            "epsilon_greedy_count",
-            "softmax_count",
-            "noisy_q_count",
             "ucb_softmax",
-            "epsilon_ucb_decay"
+            "epsilon_ucb_decay",
+            "ucb_count",
         ],
         help="Exploration method",
     )

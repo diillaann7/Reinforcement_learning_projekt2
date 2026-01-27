@@ -10,7 +10,7 @@ def set_constants():
         "gamma": 0.99,
         "alpha": 0.05,
         "max_steps_per_episode": 300,
-        "num_episodes": 1500,
+        "num_episodes": 800,
         "eps_start": 1.0,
         "eps_end": 0.05,
         "eps_decay": 0.995,
@@ -25,7 +25,7 @@ def set_constants():
 class envWrapper:
     def __init__(self, render=False):
         self.render_mode = render
-        # 1. Bugfix render_mode wird jetzt korrekt verwendet (vorher if/else identisch)
+        # 1. Bugfix render_mode wird jetzt korrekt verwendet (vorher war if/else identisch)
         if render:
             self.env = mo_gym.make("four-room-v0", render_mode="rgb_array")
         else:
@@ -45,6 +45,9 @@ class envWrapper:
             (7, 12),
             (12, 7),
             (12, 12),
+            (3, 9),
+            (9, 2), 
+            (11, 11),
         ]
         self.item_count = len(self.item_positions)
         self.items_collected = [0] * self.item_count  # Bit-Vektor fuer jedes Item
