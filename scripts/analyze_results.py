@@ -1,4 +1,3 @@
-# scripts/analyze_results.py
 import os
 import glob
 import argparse

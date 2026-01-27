@@ -37,7 +37,8 @@ Please add the information of all group members + your group number here!
 
 # Agent trainieren
 python main.py --method $method --seed $seed
-python main.py --method ucb_count --seed 10
+
+Beispiel: python main.py --method ucb_count --seed 10
 
 # Plots erstellen 
 ## Option 1: Nur Seeds 0-9 und 1500 Episoden (Standard)
@@ -46,9 +47,12 @@ python scripts/plot_results.py
 ## Option 2: Nur Seeds 10-19 (Neu)
 python scripts/plot_results.py --seed_min 10 --seed_max 19 --episodes 800
 
-## Option 3: Seeds 0-9 + 10-19 (Neu)
+## Option 3: 1x Seed 0-9, 1x Seed 10-19 (Plot1 - Plot4, Box Plots, Comparison Table)
 python scripts/plot_results.py --both
 
+## Option 4: 1x Seed 0-9, 1x Seed 10-19 (Plot1 - Plot4)
+python scripts/plot_results.py --both --no_box --no_comparison
 
+# CSV-Datei erstellen
 python scripts/analyze_results.py
 
